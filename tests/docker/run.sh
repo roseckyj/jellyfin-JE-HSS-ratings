@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'status=$?; printf "::error::Test command failed (exit %s): %s\n" "$status" "$BASH_COMMAND"; exit "$status"' ERR
+trap 'status=$?; printf "::error::Test command failed (exit %s): %s\n" "$status" "$BASH_COMMAND"; if docker container inspect "$CONTAINER" >/dev/null 2>&1; then docker logs --tail 300 "$CONTAINER" 2>&1 | grep -E -A 12 -B 2 "RecentlyRated|Recently Rated|HomeScreenSections" | sed "s/^/::error::Docker log: /" >&2 || true; fi; exit "$status"' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
