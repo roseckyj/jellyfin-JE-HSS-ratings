@@ -118,6 +118,29 @@ public sealed class HomeSectionRegistration : BackgroundService
             "RegisterSection",
             payload);
         EnsureSectionSettings(homeSections);
+        InvalidateSectionCaches(homeSections);
+    }
+
+    private static void InvalidateSectionCaches(Assembly homeSections)
+    {
+        var pluginType = homeSections.GetType("Jellyfin.Plugin.HomeScreenSections.HomeScreenSectionsPlugin")
+            ?? throw new InvalidOperationException("Home Screen Sections plugin type was not found");
+        var plugin = pluginType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)?.GetValue(null)
+            ?? throw new InvalidOperationException("Home Screen Sections has not initialized");
+        var serviceProvider = pluginType.GetProperty("ServiceProvider", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?.GetValue(plugin) as IServiceProvider
+            ?? throw new InvalidOperationException("Home Screen Sections service provider was not found");
+        var cacheType = homeSections.GetType("Jellyfin.Plugin.HomeScreenSections.Data.UserSectionsDataCache");
+        if (cacheType is not null && serviceProvider.GetService(cacheType) is { } cache)
+        {
+            foreach (var name in new[] { "Cache", "PageHashOwnerIds", "PageHashExpiry" })
+            {
+                var dictionary = cacheType.GetProperty(name)?.GetValue(cache);
+                dictionary?.GetType().GetMethod("Clear", Type.EmptyTypes)?.Invoke(dictionary, null);
+            }
+        }
+
+        pluginType.GetMethod("BustCache", Type.EmptyTypes)?.Invoke(plugin, null);
     }
 
     private void RegisterTransformation(Assembly fileTransformation)

@@ -128,6 +128,16 @@ def section(token, user_id):
     )
 
 
+def home_section(token, user_id):
+    result = request(
+        "GET",
+        "/HomeScreen/Sections",
+        token=token,
+        query={"userId": user_id},
+    )
+    return next((entry for entry in result["Items"] if entry["Section"] == "JellyfinEnhancedRecentlyRated"), None)
+
+
 def item_keys(result):
     return [item["ProviderIds"].get("RecentlyRatedItemKey") for item in result["Items"]]
 
@@ -189,12 +199,15 @@ def main():
 
     set_user_hidden(admin_token, hidden_id, True)
 
+    # Prime the per-user home-screen cache before registration when timing allows.
+    # Registration must invalidate this cache rather than leave the row hidden.
+    home_section(admin_token, admin_id)
+
     def registered():
         result = request(
             "GET",
-            "/HomeScreen/Sections",
+            "/ModularHomeViews/Sections",
             token=admin_token,
-            query={"userId": admin_id},
         )
         return next((entry for entry in result["Items"] if entry["Section"] == "JellyfinEnhancedRecentlyRated"), None)
 
@@ -212,6 +225,11 @@ def main():
         hss_config,
         admin_token,
     )
+    visible = wait_for(
+        lambda: home_section(admin_token, admin_id),
+        "Recently Rated home-screen visibility after cache invalidation",
+    )
+    print("Visible section:", visible)
     status = request("GET", "/RecentlyRated/status", token=admin_token)
     assert status["jellyfinEnhancedLoaded"]
     assert status["homeScreenSectionsLoaded"]
