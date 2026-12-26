@@ -15,6 +15,8 @@ for required_command in docker curl md5sum unzip ffmpeg python3 node npm dotnet;
 done
 
 mkdir -p .docker/downloads artifacts/plugin
+VERSION="$(dotnet msbuild src/Jellyfin.Plugin.RecentlyRated/Jellyfin.Plugin.RecentlyRated.csproj -getProperty:Version)"
+ARCHIVE="$ROOT/artifacts/Jellyfin.Plugin.RecentlyRated_${VERSION}.0.zip"
 
 download() {
     local name="$1" url="$2" checksum="$3"
@@ -122,13 +124,13 @@ fi
 
 python3 -I -c 'import sys,zipfile; source,target=sys.argv[1:]; z=zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED); z.write(source,"Jellyfin.Plugin.RecentlyRated.dll"); z.close()' \
     artifacts/plugin/Jellyfin.Plugin.RecentlyRated.dll \
-    artifacts/Jellyfin.Plugin.RecentlyRated-1.0.0.zip
+    "$ARCHIVE"
 
 if [[ "${CLEANUP:-0}" == "1" ]]; then
     docker stop "$CONTAINER" >/dev/null
     docker rm "$CONTAINER" >/dev/null
 fi
-printf '\nAll tests passed. Release archive: %s\n' "$ROOT/artifacts/Jellyfin.Plugin.RecentlyRated-1.0.0.zip"
+printf '\nAll tests passed. Release archive: %s\n' "$ARCHIVE"
 if [[ "${CLEANUP:-0}" != "1" ]]; then
     printf 'Test server: %s (admin / test-password; viewer / viewer-password)\n' "$JELLYFIN_URL"
 fi

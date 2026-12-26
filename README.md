@@ -71,7 +71,7 @@ The script runs unit tests, API integration tests, and Playwright/Chromium rende
 
 Use `CLEANUP=1 ./tests/docker/run.sh` to remove the container after successful tests, or `SKIP_BROWSER=1 ./tests/docker/run.sh` for API-only testing. Generated configuration, downloads, and screenshots stay under ignored `.docker/` and `test-results/` directories.
 
-The resulting `artifacts/Jellyfin.Plugin.RecentlyRated-1.0.0.zip` contains the deployable plugin DLL.
+The resulting `artifacts/Jellyfin.Plugin.RecentlyRated_<version>.0.zip` contains the deployable plugin DLL.
 
 ### Manual Docker checks
 

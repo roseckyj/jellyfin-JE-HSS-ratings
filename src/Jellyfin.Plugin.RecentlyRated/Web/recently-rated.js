@@ -1,60 +1,64 @@
 (() => {
-    'use strict';
+    "use strict";
 
     if (window.__jellyfinRecentlyRated) {
         return;
     }
     window.__jellyfinRecentlyRated = true;
 
-    const sectionSelector = '.JellyfinEnhancedRecentlyRated';
-    const sectionId = 'JellyfinEnhancedRecentlyRated';
+    const sectionSelector = ".JellyfinEnhancedRecentlyRated";
+    const sectionId = "JellyfinEnhancedRecentlyRated";
     const translations = {
         en: {
-            sectionTitle: 'Recently Rated',
-            unknownUser: 'Unknown user',
-            noWrittenReview: 'No written review.',
-            showMore: 'Show more',
-            showLess: 'Show less',
-            ratingLabel: 'Rated {rating} out of 5 stars'
+            sectionTitle: "Recently Rated",
+            unknownUser: "Unknown user",
+            noWrittenReview: "No written review.",
+            showMore: "Show more",
+            showLess: "Show less",
+            ratingLabel: "Rated {rating} out of 5 stars",
         },
         cs: {
-            sectionTitle: 'Nedávno hodnocené',
-            unknownUser: 'Neznámý uživatel',
-            noWrittenReview: 'Bez písemné recenze.',
-            showMore: 'Zobrazit více',
-            showLess: 'Zobrazit méně',
-            ratingLabel: 'Hodnocení {rating} z 5 hvězdiček'
-        }
+            sectionTitle: "Nedávno hodnocené",
+            unknownUser: "Neznámý uživatel",
+            noWrittenReview: "Bez textové recenze.",
+            showMore: "Zobrazit více",
+            showLess: "Zobrazit méně",
+            ratingLabel: "Hodnocení {rating} z 5 hvězdiček",
+        },
     };
     const requests = new WeakMap();
     const queued = new WeakSet();
     const expandButtons = new WeakMap();
-    const expandObserver = new ResizeObserver(entries => {
-        entries.forEach(entry => updateExpandButton(entry.target));
+    const expandObserver = new ResizeObserver((entries) => {
+        entries.forEach((entry) => updateExpandButton(entry.target));
     });
     let nextId = 0;
 
     function currentLocale() {
-        return document.documentElement.lang || navigator.language || 'en-US';
+        return document.documentElement.lang || navigator.language || "en-US";
     }
 
     function translate(key) {
-        const language = currentLocale().toLowerCase().startsWith('cs') ? 'cs' : 'en';
+        const language = currentLocale().toLowerCase().startsWith("cs")
+            ? "cs"
+            : "en";
         return translations[language][key];
     }
 
     function normalizeId(value) {
-        return String(value || '').replace(/-/g, '').toLowerCase();
+        return String(value || "")
+            .replace(/-/g, "")
+            .toLowerCase();
     }
 
     function reviewForItem(item) {
         const providers = item.ProviderIds || {};
         return {
             id: normalizeId(item.Id),
-            author: providers.RecentlyRatedAuthor || '',
-            rating: providers.RecentlyRatedRating || '',
-            updatedAt: providers.RecentlyRatedUpdatedAt || '',
-            content: providers.RecentlyRatedReview || item.Overview || ''
+            author: providers.RecentlyRatedAuthor || "",
+            rating: providers.RecentlyRatedRating || "",
+            updatedAt: providers.RecentlyRatedUpdatedAt || "",
+            content: providers.RecentlyRatedReview || item.Overview || "",
         };
     }
 
@@ -71,13 +75,13 @@
                 return new Map();
             }
 
-            const url = apiClient.getUrl('HomeScreen/Section/' + sectionId, {
+            const url = apiClient.getUrl("HomeScreen/Section/" + sectionId, {
                 userId: userId,
-                additionalData: 'recently-rated'
+                additionalData: "recently-rated",
             });
             const response = await apiClient.getJSON(url);
             const reviews = new Map();
-            (response.Items || []).forEach(item => {
+            (response.Items || []).forEach((item) => {
                 const review = reviewForItem(item);
                 if (review.id) {
                     reviews.set(review.id, review);
@@ -100,14 +104,16 @@
     function formatDate(value) {
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) {
-            return '';
+            return "";
         }
-        return new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium' }).format(date);
+        return new Intl.DateTimeFormat(currentLocale(), {
+            dateStyle: "medium",
+        }).format(date);
     }
 
     function formatRating(value) {
-        if (value === '' || value === null || value === undefined) {
-            return '';
+        if (value === "" || value === null || value === undefined) {
+            return "";
         }
         const rating = Number(value);
         if (!Number.isFinite(rating)) {
@@ -115,7 +121,7 @@
         }
         return new Intl.NumberFormat(currentLocale(), {
             minimumFractionDigits: 1,
-            maximumFractionDigits: 1
+            maximumFractionDigits: 1,
         }).format(rating);
     }
 
@@ -125,7 +131,7 @@
             return;
         }
 
-        if (toggle.getAttribute('aria-expanded') === 'true') {
+        if (toggle.getAttribute("aria-expanded") === "true") {
             toggle.hidden = false;
             return;
         }
@@ -135,103 +141,114 @@
     }
 
     function localizeFooter(footer) {
-        const rating = footer.querySelector('.recently-rated-rating');
+        const rating = footer.querySelector(".recently-rated-rating");
         if (rating) {
-            const value = formatRating(rating.getAttribute('data-recently-rated-rating'));
-            rating.textContent = '★ ' + value + '/5';
-            rating.setAttribute('aria-label', translate('ratingLabel').replace('{rating}', value));
+            const value = formatRating(
+                rating.getAttribute("data-recently-rated-rating"),
+            );
+            rating.textContent = "★ " + value + "/5";
+            rating.setAttribute(
+                "aria-label",
+                translate("ratingLabel").replace("{rating}", value),
+            );
         }
 
-        const author = footer.querySelector('.recently-rated-author');
-        if (author?.hasAttribute('data-recently-rated-unknown')) {
-            author.textContent = translate('unknownUser');
+        const author = footer.querySelector(".recently-rated-author");
+        if (author?.hasAttribute("data-recently-rated-unknown")) {
+            author.textContent = translate("unknownUser");
             author.title = author.textContent;
         }
 
-        const time = footer.querySelector('time');
+        const time = footer.querySelector("time");
         if (time) {
             time.textContent = formatDate(time.dateTime);
         }
 
-        const content = footer.querySelector('.recently-rated-review');
-        if (content?.classList.contains('recently-rated-empty')) {
-            content.textContent = translate('noWrittenReview');
+        const content = footer.querySelector(".recently-rated-review");
+        if (content?.classList.contains("recently-rated-empty")) {
+            content.textContent = translate("noWrittenReview");
         }
 
-        const toggle = footer.querySelector('.recently-rated-expand');
+        const toggle = footer.querySelector(".recently-rated-expand");
         if (toggle) {
-            const expanded = toggle.getAttribute('aria-expanded') === 'true';
-            toggle.textContent = translate(expanded ? 'showLess' : 'showMore');
+            const expanded = toggle.getAttribute("aria-expanded") === "true";
+            toggle.textContent = translate(expanded ? "showLess" : "showMore");
         }
     }
 
     function localizeSection(section) {
-        const title = section.querySelector('.sectionTitle');
+        const title = section.querySelector(".sectionTitle");
         if (title) {
-            title.textContent = translate('sectionTitle');
+            title.textContent = translate("sectionTitle");
         }
-        section.querySelectorAll('.recently-rated-footer').forEach(localizeFooter);
+        section
+            .querySelectorAll(".recently-rated-footer")
+            .forEach(localizeFooter);
     }
 
     function addFooter(card, review) {
-        const cardBox = card.querySelector('.cardBox');
-        if (!cardBox || cardBox.querySelector('.recently-rated-footer')) {
+        const cardBox = card.querySelector(".cardBox");
+        if (!cardBox || cardBox.querySelector(".recently-rated-footer")) {
             return;
         }
 
-        card.setAttribute('data-recently-rated-enhanced', 'true');
-        const footer = document.createElement('div');
-        footer.className = 'recently-rated-footer';
+        card.setAttribute("data-recently-rated-enhanced", "true");
+        const footer = document.createElement("div");
+        footer.className = "recently-rated-footer";
 
-        const meta = document.createElement('div');
-        meta.className = 'recently-rated-meta';
-        const rating = document.createElement('span');
-        rating.className = 'recently-rated-rating';
-        rating.setAttribute('data-recently-rated-rating', review.rating);
+        const meta = document.createElement("div");
+        meta.className = "recently-rated-meta";
+        const rating = document.createElement("span");
+        rating.className = "recently-rated-rating";
+        rating.setAttribute("data-recently-rated-rating", review.rating);
         meta.appendChild(rating);
 
-        const author = document.createElement('span');
-        author.className = 'recently-rated-author';
+        const author = document.createElement("span");
+        author.className = "recently-rated-author";
         if (review.author) {
             author.textContent = review.author;
             author.title = review.author;
         } else {
-            author.setAttribute('data-recently-rated-unknown', 'true');
+            author.setAttribute("data-recently-rated-unknown", "true");
         }
         meta.appendChild(author);
 
         if (review.updatedAt) {
-            const time = document.createElement('time');
+            const time = document.createElement("time");
             time.dateTime = review.updatedAt;
             meta.appendChild(time);
         }
         footer.appendChild(meta);
 
-        const contentId = 'recently-rated-review-' + (++nextId);
-        const content = document.createElement('div');
-        content.className = 'recently-rated-review';
+        const contentId = "recently-rated-review-" + ++nextId;
+        const content = document.createElement("div");
+        content.className = "recently-rated-review";
         content.id = contentId;
         content.textContent = review.content;
         content.title = review.content;
         if (!review.content) {
-            content.classList.add('recently-rated-empty');
+            content.classList.add("recently-rated-empty");
         }
         footer.appendChild(content);
 
         if (review.content) {
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.className = 'recently-rated-expand';
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "recently-rated-expand";
             toggle.hidden = true;
-            toggle.setAttribute('aria-controls', contentId);
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.setAttribute('data-action', 'none');
-            toggle.addEventListener('click', event => {
+            toggle.setAttribute("aria-controls", contentId);
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.setAttribute("data-action", "none");
+            toggle.addEventListener("click", (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                const expanded = content.classList.toggle('recently-rated-expanded');
-                toggle.textContent = translate(expanded ? 'showLess' : 'showMore');
-                toggle.setAttribute('aria-expanded', String(expanded));
+                const expanded = content.classList.toggle(
+                    "recently-rated-expanded",
+                );
+                toggle.textContent = translate(
+                    expanded ? "showLess" : "showMore",
+                );
+                toggle.setAttribute("aria-expanded", String(expanded));
                 updateExpandButton(content);
             });
             expandButtons.set(content, toggle);
@@ -248,24 +265,30 @@
 
     async function enhance(section) {
         localizeSection(section);
-        const cards = Array.from(section.querySelectorAll('.card[data-id]:not([data-recently-rated-enhanced])'));
+        const cards = Array.from(
+            section.querySelectorAll(
+                ".card[data-id]:not([data-recently-rated-enhanced])",
+            ),
+        );
         if (!cards.length) {
             return;
         }
 
         try {
             const reviews = await getReviews(section);
-            cards.forEach(card => {
+            cards.forEach((card) => {
                 if (!card.isConnected) {
                     return;
                 }
-                const review = reviews.get(normalizeId(card.getAttribute('data-id')));
+                const review = reviews.get(
+                    normalizeId(card.getAttribute("data-id")),
+                );
                 if (review) {
                     addFooter(card, review);
                 }
             });
         } catch (error) {
-            console.warn('Recently Rated: could not load review text', error);
+            console.warn("Recently Rated: could not load review text", error);
         }
     }
 
@@ -302,9 +325,9 @@
         document.querySelectorAll(sectionSelector).forEach(localizeSection);
     }
 
-    const observer = new MutationObserver(records => {
-        records.forEach(record => {
-            record.addedNodes.forEach(node => {
+    const observer = new MutationObserver((records) => {
+        records.forEach((record) => {
+            record.addedNodes.forEach((node) => {
                 findSections(node).forEach(schedule);
             });
         });
@@ -315,12 +338,15 @@
         refreshLocalization();
         document.querySelectorAll(sectionSelector).forEach(schedule);
         observer.observe(document.body, { childList: true, subtree: true });
-        languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-        window.addEventListener('languagechange', refreshLocalization);
+        languageObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["lang"],
+        });
+        window.addEventListener("languagechange", refreshLocalization);
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', start, { once: true });
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start, { once: true });
     } else {
         start();
     }
