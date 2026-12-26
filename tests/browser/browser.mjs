@@ -70,13 +70,16 @@ try {
     assert.equal(await matrix.locator('safe').count(), 0, 'Review text must not create HTML elements');
 
     const pilot = section.locator('.card').filter({ hasText: 'A fantastic pilot.' });
-    const toggle = pilot.locator('.recently-rated-expand');
+    assert.equal(await pilot.locator('.recently-rated-expand').isVisible(), false, 'Two lines fit without a Show more button');
+
+    const multiline = section.locator('.card').filter({ hasText: 'A classic series' });
+    const toggle = multiline.locator('.recently-rated-expand');
     assert.equal(await toggle.textContent(), 'Show more');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     assert.equal(await toggle.textContent(), 'Show less');
-    assert.match(await pilot.locator('.recently-rated-review').getAttribute('class'), /recently-rated-expanded/);
-    assert.match(await pilot.locator('.recently-rated-review').textContent(), /Second line\./);
+    assert.match(await multiline.locator('.recently-rated-review').getAttribute('class'), /recently-rated-expanded/);
+    assert.match(await multiline.locator('.recently-rated-review').textContent(), /Second line/);
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
 

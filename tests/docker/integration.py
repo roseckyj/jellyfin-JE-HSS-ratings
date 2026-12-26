@@ -181,7 +181,7 @@ def main():
     add_review(admin_token, "movie", "603", "Older admin review", 3)
     add_review(viewer_token, "movie", "603", "Latest viewer review <safe>&sound", 5)
     add_review(admin_token, "movie", "550", "", 4)
-    add_review(admin_token, "tv", "1399", "A classic series", 4)
+    add_review(admin_token, "tv", "1399", "A classic series\nSecond line\nThird line\nFourth line", 4)
     add_review(admin_token, "tv", "1399:s1", "A strong season", 3.5)
     add_review(viewer_token, "tv", "1399:s1:e1", "A fantastic pilot.\nSecond line.", 5)
     add_review(viewer_token, "tv", "1399:s1:e2", "Text only must not appear", None)

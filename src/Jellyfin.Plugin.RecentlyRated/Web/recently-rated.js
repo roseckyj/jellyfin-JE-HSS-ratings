@@ -28,6 +28,10 @@
     };
     const requests = new WeakMap();
     const queued = new WeakSet();
+    const expandButtons = new WeakMap();
+    const expandObserver = new ResizeObserver(entries => {
+        entries.forEach(entry => updateExpandButton(entry.target));
+    });
     let nextId = 0;
 
     function currentLocale() {
@@ -115,6 +119,21 @@
         }).format(rating);
     }
 
+    function updateExpandButton(content) {
+        const toggle = expandButtons.get(content);
+        if (!toggle) {
+            return;
+        }
+
+        if (toggle.getAttribute('aria-expanded') === 'true') {
+            toggle.hidden = false;
+            return;
+        }
+
+        // Allow a one-pixel tolerance for subpixel line-height rounding.
+        toggle.hidden = content.scrollHeight <= content.clientHeight + 1;
+    }
+
     function localizeFooter(footer) {
         const rating = footer.querySelector('.recently-rated-rating');
         if (rating) {
@@ -199,10 +218,11 @@
         }
         footer.appendChild(content);
 
-        if (review.content.length > 160 || review.content.includes('\n')) {
+        if (review.content) {
             const toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.className = 'recently-rated-expand';
+            toggle.hidden = true;
             toggle.setAttribute('aria-controls', contentId);
             toggle.setAttribute('aria-expanded', 'false');
             toggle.setAttribute('data-action', 'none');
@@ -212,12 +232,18 @@
                 const expanded = content.classList.toggle('recently-rated-expanded');
                 toggle.textContent = translate(expanded ? 'showLess' : 'showMore');
                 toggle.setAttribute('aria-expanded', String(expanded));
+                updateExpandButton(content);
             });
+            expandButtons.set(content, toggle);
             footer.appendChild(toggle);
         }
 
         localizeFooter(footer);
         cardBox.appendChild(footer);
+        if (expandButtons.has(content)) {
+            expandObserver.observe(content);
+            updateExpandButton(content);
+        }
     }
 
     async function enhance(section) {
