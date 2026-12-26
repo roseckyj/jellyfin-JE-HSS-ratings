@@ -52,6 +52,7 @@ try {
     const section = page.locator('.JellyfinEnhancedRecentlyRated');
     await section.locator('.card[data-id]').first().waitFor({ state: 'visible', timeout: 120000 });
     await section.locator('.recently-rated-footer').first().waitFor({ state: 'visible', timeout: 60000 });
+    assert.equal(await section.locator('.sectionTitle').textContent(), 'Recently Rated');
 
     const cards = section.locator('.card[data-id]');
     assert.equal(await cards.count(), 5, 'Regular viewer should see five accessible, visible reviews');
@@ -70,8 +71,10 @@ try {
 
     const pilot = section.locator('.card').filter({ hasText: 'A fantastic pilot.' });
     const toggle = pilot.locator('.recently-rated-expand');
+    assert.equal(await toggle.textContent(), 'Show more');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await toggle.textContent(), 'Show less');
     assert.match(await pilot.locator('.recently-rated-review').getAttribute('class'), /recently-rated-expanded/);
     assert.match(await pilot.locator('.recently-rated-review').textContent(), /Second line\./);
     await toggle.click();
@@ -80,6 +83,24 @@ try {
     const ratingOnly = section.locator('.card').filter({ hasText: 'Fight Club' });
     assert.equal(await ratingOnly.locator('.recently-rated-review').textContent(), 'No written review.');
     assert.equal(await section.getByText('This review becomes hidden', { exact: true }).count(), 0);
+    const time = matrix.locator('time');
+    assert.equal(await time.textContent(), await time.evaluate(element => (
+        new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(element.dateTime))
+    )));
+
+    await page.evaluate(() => {
+        document.documentElement.lang = 'cs-CZ';
+    });
+    await page.waitForFunction(() => document.querySelector('.JellyfinEnhancedRecentlyRated .sectionTitle')?.textContent === 'Nedávno hodnocené');
+    assert.equal(await toggle.textContent(), 'Zobrazit více');
+    assert.equal(await ratingOnly.locator('.recently-rated-review').textContent(), 'Bez písemné recenze.');
+    assert.equal(await matrix.locator('.recently-rated-rating').textContent(), '★ 5,0/5');
+    assert.equal(await matrix.locator('.recently-rated-rating').getAttribute('aria-label'), 'Hodnocení 5,0 z 5 hvězdiček');
+    assert.equal(await time.textContent(), await time.evaluate(element => (
+        new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium' }).format(new Date(element.dateTime))
+    )));
+    await toggle.click();
+    assert.equal(await toggle.textContent(), 'Zobrazit méně');
 
     await page.screenshot({ path: join(output, 'home.png'), fullPage: true });
     console.log('PASS: Chromium rendered five cards, review text, ratings, authors, expansion, and safe text content');
