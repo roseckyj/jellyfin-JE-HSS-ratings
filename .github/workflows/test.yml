@@ -35,7 +35,7 @@ jobs:
       - name: Run unit, Docker integration, and Chromium tests
         env:
           CLEANUP: 1
-        run: ./tests/docker/run.sh
+        run: bash ./tests/docker/run.sh
 
       - name: Upload browser failure screenshots
         if: failure()
