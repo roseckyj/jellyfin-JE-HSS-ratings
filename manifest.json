@@ -1,0 +1,11 @@
+[
+  {
+    "guid": "9d2bc037-aa10-421e-9389-c24dd1886cad",
+    "name": "Recently Rated",
+    "description": "Recently rated Jellyfin Enhanced reviews for Home Screen Sections.",
+    "overview": "Show recently rated Jellyfin Enhanced reviews on the home screen",
+    "owner": "roseckyj",
+    "category": "General",
+    "versions": []
+  }
+]

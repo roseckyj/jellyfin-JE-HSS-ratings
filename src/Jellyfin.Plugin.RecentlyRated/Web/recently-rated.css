@@ -1,0 +1,79 @@
+.JellyfinEnhancedRecentlyRated .card {
+    vertical-align: top;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-footer {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0.45em 0.55em 0.65em;
+    text-align: left;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-meta {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    gap: 0.2em 0.55em;
+    line-height: 1.35;
+    opacity: 0.9;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-rating {
+    color: #ffd700;
+    flex: none;
+    font-weight: 600;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-author {
+    font-weight: 500;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-meta time {
+    margin-left: auto;
+    opacity: 0.7;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-review {
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    display: -webkit-box;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    margin-top: 0.35em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-review.recently-rated-expanded {
+    -webkit-line-clamp: unset;
+    display: block;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-empty {
+    font-style: italic;
+    opacity: 0.65;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-expand {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+    margin: 0.25em 0 0;
+    opacity: 0.75;
+    padding: 0.15em 0;
+    text-decoration: underline;
+}
+
+.JellyfinEnhancedRecentlyRated .recently-rated-expand:hover,
+.JellyfinEnhancedRecentlyRated .recently-rated-expand:focus {
+    opacity: 1;
+}

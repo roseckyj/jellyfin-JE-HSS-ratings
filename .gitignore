@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+artifacts/
+.vs/
+
+# IDE and OS
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+
+# Local Docker state and test output
+.docker/
+test-results/
+tests/browser/node_modules/
+
+# Logs
+*.log

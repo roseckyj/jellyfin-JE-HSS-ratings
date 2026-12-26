@@ -1,0 +1,147 @@
+name: Release plugin
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-manifest
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: src/Jellyfin.Plugin.RecentlyRated/Jellyfin.Plugin.RecentlyRated.csproj
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate release version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tags must use the vMAJOR.MINOR.PATCH format (for example, v1.0.0)." >&2
+            exit 1
+          fi
+
+          PROJECT_VERSION="$(dotnet msbuild "$PROJECT" -getProperty:Version)"
+          ASSEMBLY_VERSION="$(dotnet msbuild "$PROJECT" -getProperty:AssemblyVersion)"
+          if [[ "$PROJECT_VERSION" != "$VERSION" || "$ASSEMBLY_VERSION" != "$VERSION.0" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match project version $PROJECT_VERSION and assembly version $ASSEMBLY_VERSION." >&2
+            echo "Update Version and AssemblyVersion in $PROJECT before tagging." >&2
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "manifest_version=$VERSION.0" >> "$GITHUB_OUTPUT"
+          echo "target_abi=$(dotnet msbuild "$PROJECT" -getProperty:JellyfinTargetAbi)" >> "$GITHUB_OUTPUT"
+
+      - name: Build plugin
+        run: |
+          dotnet restore "$PROJECT"
+          dotnet publish "$PROJECT" --configuration Release --no-restore --output "$RUNNER_TEMP/publish"
+
+      - name: Package plugin
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_NAME="Jellyfin.Plugin.RecentlyRated_${{ steps.version.outputs.manifest_version }}.zip"
+          mkdir -p dist
+          zip -j "dist/$ZIP_NAME" "$RUNNER_TEMP/publish/Jellyfin.Plugin.RecentlyRated.dll"
+          CHECKSUM="$(md5sum "dist/$ZIP_NAME" | cut -d' ' -f1)"
+          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          echo "checksum=$CHECKSUM" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP_NAME: ${{ steps.package.outputs.zip_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "dist/$ZIP_NAME" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/$ZIP_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes \
+              --verify-tag
+          fi
+          gh release view "$GITHUB_REF_NAME" --json body --jq '.body' > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Check out latest manifest
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+
+      - name: Update repository manifest
+        env:
+          VERSION: ${{ steps.version.outputs.manifest_version }}
+          TARGET_ABI: ${{ steps.version.outputs.target_abi }}
+          ZIP_NAME: ${{ steps.package.outputs.zip_name }}
+          CHECKSUM: ${{ steps.package.outputs.checksum }}
+          RELEASE_NOTES: ${{ runner.temp }}/release-notes.md
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          path = Path("manifest.json")
+          manifest = json.loads(path.read_text())
+          plugin = next(
+              (item for item in manifest if item["guid"] == "9d2bc037-aa10-421e-9389-c24dd1886cad"),
+              None,
+          )
+          if plugin is None:
+              raise RuntimeError("The Recently Rated plugin is missing from manifest.json")
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          version = os.environ["VERSION"]
+          notes_path = Path(os.environ["RELEASE_NOTES"])
+          changelog = notes_path.read_text().strip() if notes_path.exists() else ""
+          entry = {
+              "version": version,
+              "changelog": changelog or f"Release {tag}",
+              "targetAbi": os.environ["TARGET_ABI"],
+              "sourceUrl": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/{os.environ['ZIP_NAME']}",
+              "checksum": os.environ["CHECKSUM"],
+              "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+          }
+          plugin["versions"] = [
+              entry,
+              *(item for item in plugin["versions"] if item["version"] != version),
+          ]
+          path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+          PY
+
+      - name: Commit updated manifest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          if git diff --cached --quiet; then
+            echo "Manifest is already up to date."
+            exit 0
+          fi
+          git commit -m "Update manifest for $TAG" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
+          git push origin main
