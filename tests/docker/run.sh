@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'status=$?; printf "::error::Test command failed (exit %s): %s\n" "$status" "$BASH_COMMAND"; exit "$status"' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 CONTAINER="jellyfin-recently-rated-test"
 export JELLYFIN_URL="${JELLYFIN_URL:-http://localhost:18096}"
+
+for required_command in docker curl md5sum unzip ffmpeg python3 node npm dotnet; do
+    if ! command -v "$required_command" >/dev/null 2>&1; then
+        printf '::error::Required test command is not installed: %s\n' "$required_command"
+        exit 127
+    fi
+done
 
 mkdir -p .docker/downloads artifacts/plugin
 
