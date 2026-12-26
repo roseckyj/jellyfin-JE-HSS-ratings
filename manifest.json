@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.0.4.0",
+        "changelog": "**Full Changelog**: https://github.com/roseckyj/jellyfin-JE-HSS-ratings/compare/v1.0.3...v1.0.4",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/roseckyj/jellyfin-JE-HSS-ratings/releases/download/v1.0.4/Jellyfin.Plugin.RecentlyRated_1.0.4.0.zip",
+        "checksum": "72e36b6f3e91582ed7f95ab36eb47364",
+        "timestamp": "2026-12-26T23:36:20Z"
+      },
+      {
         "version": "1.0.3.0",
         "changelog": "**Full Changelog**: https://github.com/roseckyj/jellyfin-JE-HSS-ratings/compare/v1.0.2...v1.0.3",
         "targetAbi": "12.0.0.0",
